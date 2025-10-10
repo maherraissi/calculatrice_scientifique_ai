@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔬 Calculatrice Scientifique Avancée</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .calculator {
+            background: linear-gradient(145deg, #2c2c2c, #1a1a1a);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            padding: 20px;
+            max-width: 600px;
+            width: 100%;
+            border: 2px solid #333;
+        }
+
+        .title {
+            text-align: center;
+            font-size: 24px;
+            color: #00ff88;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        .display-container {
+            background: #000;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 2px solid #333;
+        }
+
+        .display {
+            background: transparent;
+            border: none;
+            color: #00ff88;
+            font-size: 28px;
+            font-family: 'Consolas', monospace;
+            text-align: right;
+            width: 100%;
+            min-height: 50px;
+            outline: none;
+            font-weight: bold;
+        }
+
+        .expression {
+            color: #888;
+            font-size: 14px;
+            text-align: right;
+            font-family: 'Consolas', monospace;
+            margin-top: 5px;
+            min-height: 20px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #333;
+            border-radius: 8px;
+        }
+
+        .angle-mode {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .angle-mode label {
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .angle-mode input[type="radio"] {
+            margin-right: 5px;
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .button {
+            background: linear-gradient(145deg, #444, #333);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            height: 60px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #555;
+        }
+
+        .button:hover {
+            background: linear-gradient(145deg, #555, #444);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button.number {
+            background: linear-gradient(145deg, #4a4a4a, #333);
+            color: #fff;
+        }
+
+        .button.operation {
+            background: linear-gradient(145deg, #ff6b35, #e55a2b);
+            color: white;
+        }
+
+        .button.function {
+            background: linear-gradient(145deg, #4a90e2, #357abd);
+            color: white;
+            font-size: 12px;
+        }
+
+        .button.special {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .button.constant {
+            background: linear-gradient(145deg, #9b59b6, #8e44ad);
+            color: white;
+        }
+
+        .button.equals {
+            background: linear-gradient(145deg, #27ae60, #229954);
+            grid-column: span 2;
+        }
+
+        .status {
+            text-align: center;
+            color: #888;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .calculator {
+                padding: 15px;
+            }
+            
+            .button-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .button {
+                height: 50px;
+                font-size: 12px;
+            }
+            
+            .display {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="title">🔬 CALCULATRICE SCIENTIFIQUE</div>
+        
+        <div class="display-container">
+            <input type="text" class="display" id="display" value="0" readonly>
+            <div class="expression" id="expression"></div>
+        </div>
+        
+        <div class="controls">
+            <div class="angle-mode">
+                <label>Mode angle:</label>
+                <label><input type="radio" name="angleMode" value="radians" checked> Radians</label>
+                <label><input type="radio" name="angleMode" value="degrees"> Degrés</label>
+            </div>
+            <button class="button special" onclick="afficherAide()">❓ Aide</button>
+        </div>
+        
+        <div class="button-grid">
+            <!-- Ligne 1: Contrôles -->
+            <button class="button special" onclick="effacerTout()">C</button>
+            <button class="button special" onclick="effacerEntree()">CE</button>
+            <button class="button special" onclick="supprimer()">⌫</button>
+            <button class="button function" onclick="appliquerFonction('negate')">±</button>
+            <button class="button operation" onclick="ajouterOperation('(')">(</button>
+            
+            <!-- Ligne 2: Fonctions trigonométriques -->
+            <button class="button function" onclick="appliquerFonctionTrigo('sin')">sin</button>
+            <button class="button function" onclick="appliquerFonctionTrigo('cos')">cos</button>
+            <button class="button function" onclick="appliquerFonctionTrigo('tan')">tan</button>
+            <button class="button operation" onclick="ajouterOperation(')')">)</button>
+            <button class="button operation" onclick="ajouterOperation('/')">÷</button>
+            
+            <!-- Ligne 3: Fonctions trigonométriques inverses -->
+            <button class="button function" onclick="appliquerFonctionTrigoInv('asin')">asin</button>
+            <button class="button function" onclick="appliquerFonctionTrigoInv('acos')">acos</button>
+            <button class="button function" onclick="appliquerFonctionTrigoInv('atan')">atan</button>
+            <button class="button number" onclick="ajouterNombre('7')">7</button>
+            <button class="button number" onclick="ajouterNombre('8')">8</button>
+            
+            <!-- Ligne 4: Logarithmes et exponentielles -->
+            <button class="button function" onclick="appliquerFonction('ln')">ln</button>
+            <button class="button function" onclick="appliquerFonction('log')">log</button>
+            <button class="button function" onclick="appliquerFonction('exp')">eˣ</button>
+            <button class="button number" onclick="ajouterNombre('9')">9</button>
+            <button class="button operation" onclick="ajouterOperation('*')">×</button>
+            
+            <!-- Ligne 5: Racines et puissances -->
+            <button class="button function" onclick="appliquerFonction('sqrt')">√</button>
+            <button class="button function" onclick="appliquerFonction('cbrt')">∛</button>
+            <button class="button function" onclick="appliquerFonction('square')">x²</button>
+            <button class="button number" onclick="ajouterNombre('4')">4</button>
+            <button class="button number" onclick="ajouterNombre('5')">5</button>
+            
+            <!-- Ligne 6 -->
+            <button class="button function" onclick="appliquerFonction('pow')">xʸ</button>
+            <button class="button function" onclick="appliquerFonction('fact')">n!</button>
+            <button class="button function" onclick="appliquerFonction('abs')">|x|</button>
+            <button class="button number" onclick="ajouterNombre('6')">6</button>
+            <button class="button operation" onclick="ajouterOperation('-')">-</button>
+            
+            <!-- Ligne 7 -->
+            <button class="button constant" onclick="ajouterConstante('pi')">π</button>
+            <button class="button constant" onclick="ajouterConstante('e')">e</button>
+            <button class="button operation" onclick="ajouterOperation('%')">mod</button>
+            <button class="button number" onclick="ajouterNombre('1')">1</button>
+            <button class="button number" onclick="ajouterNombre('2')">2</button>
+            
+            <!-- Ligne 8 -->
+            <button class="button number" onclick="ajouterNombre('3')">3</button>
+            <button class="button operation" onclick="ajouterOperation('+')">+</button>
+            <button class="button number" onclick="ajouterNombre('0')">0</button>
+            <button class="button number" onclick="ajouterOperation('.')">.</button>
+            <button class="button special equals" onclick="calculer()">=</button>
+        </div>
+        
+        <div class="status" id="status">Calculatrice scientifique prête</div>
+    </div>
+
+    <script>
+        // Simulation des fonctions du module mathematique scientifique
+        const mathematique = {
+            // Fonctions de base
+            addition: (a, b) => a + b,
+            soustraction: (a, b) => a - b,
+            multiplication: (a, b) => a * b,
+            division: (a, b) => b !== 0 ? a / b : "Erreur : Division par zéro!",
+            puissance: (a, b) => Math.pow(a, b),
+            
+            // Fonctions trigonométriques
+            sinus: (x) => Math.sin(x),
+            cosinus: (x) => Math.cos(x),
+            tangente: (x) => Math.tan(x),
+            sinus_degres: (x) => Math.sin(x * Math.PI / 180),
+            cosinus_degres: (x) => Math.cos(x * Math.PI / 180),
+            tangente_degres: (x) => Math.tan(x * Math.PI / 180),
+            
+            // Fonctions trigonométriques inverses
+            arcsinus: (x) => Math.abs(x) <= 1 ? Math.asin(x) : "Erreur : Valeur hors domaine",
+            arccosinus: (x) => Math.abs(x) <= 1 ? Math.acos(x) : "Erreur : Valeur hors domaine",
+            arctangente: (x) => Math.atan(x),
+            
+            // Fonctions logarithmiques et exponentielles
+            logarithme_naturel: (x) => x > 0 ? Math.log(x) : "Erreur : Logarithme non défini",
+            logarithme_base10: (x) => x > 0 ? Math.log10(x) : "Erreur : Logarithme non défini",
+            exponentielle: (x) => Math.exp(x),
+            
+            // Fonctions de racines
+            racine_carree: (x) => x >= 0 ? Math.sqrt(x) : "Erreur : Racine carrée d'un nombre négatif",
+            racine_cubique: (x) => x >= 0 ? Math.pow(x, 1/3) : -Math.pow(-x, 1/3),
+            
+            // Fonctions diverses
+            valeur_absolue: (x) => Math.abs(x),
+            factorielle: (n) => {
+                if (n < 0 || !Number.isInteger(n)) return "Erreur : Factorielle non définie";
+                if (n <= 1) return 1;
+                let result = 1;
+                for (let i = 2; i <= n; i++) result *= i;
+                return result;
+            },
+            
+            // Constantes
+            pi: () => Math.PI,
+            e: () => Math.E,
+            
+            // Conversions
+            conversion_radians_vers_degres: (x) => x * 180 / Math.PI,
+            conversion_degres_vers_radians: (x) => x * Math.PI / 180
+        };
+
+        let modeAngle = 'radians';
+        let expression = '';
+        
+        // Écouteurs pour le mode angle
+        document.querySelectorAll('input[name="angleMode"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                modeAngle = this.value;
+                document.getElementById('status').textContent = `Mode angle: ${modeAngle}`;
+            });
+        });
+
+        function ajouterNombre(nombre) {
+            const display = document.getElementById('display');
+            if (display.value === '0' || display.value === 'Erreur') {
+                display.value = nombre;
+            } else {
+                display.value += nombre;
+            }
+        }
+
+        function ajouterOperation(op) {
+            const display = document.getElementById('display');
+            if (display.value !== 'Erreur') {
+                display.value += op;
+            }
+        }
+
+        function ajouterConstante(constante) {
+            const display = document.getElementById('display');
+            let valeur;
+            
+            if (constante === 'pi') {
+                valeur = mathematique.pi().toString();
+            } else if (constante === 'e') {
+                valeur = mathematique.e().toString();
+            }
+            
+            if (display.value === '0' || display.value === 'Erreur') {
+                display.value = valeur;
+            } else {
+                display.value += valeur;
+            }
+        }
+
+        function appliquerFonction(fonction) {
+            try {
+                const display = document.getElementById('display');
+                const valeur = parseFloat(display.value);
+                
+                if (isNaN(valeur)) {
+                    throw new Error("Valeur invalide");
+                }
+                
+                let resultat;
+                
+                switch(fonction) {
+                    case 'ln':
+                        resultat = mathematique.logarithme_naturel(valeur);
+                        break;
+                    case 'log':
+                        resultat = mathematique.logarithme_base10(valeur);
+                        break;
+                    case 'exp':
+                        resultat = mathematique.exponentielle(valeur);
+                        break;
+                    case 'sqrt':
+                        resultat = mathematique.racine_carree(valeur);
+                        break;
+                    case 'cbrt':
+                        resultat = mathematique.racine_cubique(valeur);
+                        break;
+                    case 'square':
+                        resultat = mathematique.puissance(valeur, 2);
+                        break;
+                    case 'fact':
+                        resultat = mathematique.factorielle(Math.floor(valeur));
+                        break;
+                    case 'abs':
+                        resultat = mathematique.valeur_absolue(valeur);
+                        break;
+                    case 'negate':
+                        resultat = -valeur;
+                        break;
+                    case 'pow':
+                        const exposant = prompt("Entrez l'exposant:");
+                        if (exposant !== null) {
+                            resultat = mathematique.puissance(valeur, parseFloat(exposant));
+                        } else {
+                            return;
+                        }
+                        break;
+                    default:
+                        resultat = "Erreur : Fonction non reconnue";
+                }
+                
+                if (typeof resultat === 'string' && resultat.includes('Erreur')) {
+                    display.value = 'Erreur';
+                    document.getElementById('status').textContent = resultat;
+                } else {
+                    display.value = resultat.toString();
+                    document.getElementById('expression').textContent = `${fonction}(${valeur}) = ${resultat}`;
+                }
+                
+            } catch (error) {
+                document.getElementById('display').value = 'Erreur';
+                document.getElementById('status').textContent = `Erreur : ${error.message}`;
+            }
+        }
+
+        function appliquerFonctionTrigo(fonction) {
+            try {
+                const display = document.getElementById('display');
+                const valeur = parseFloat(display.value);
+                
+                if (isNaN(valeur)) {
+                    throw new Error("Valeur invalide");
+                }
+                
+                let resultat;
+                
+                if (modeAngle === 'degrees') {
+                    switch(fonction) {
+                        case 'sin':
+                            resultat = mathematique.sinus_degres(valeur);
+                            break;
+                        case 'cos':
+                            resultat = mathematique.cosinus_degres(valeur);
+                            break;
+                        case 'tan':
+                            resultat = mathematique.tangente_degres(valeur);
+                            break;
+                    }
+                } else {
+                    switch(fonction) {
+                        case 'sin':
+                            resultat = mathematique.sinus(valeur);
+                            break;
+                        case 'cos':
+                            resultat = mathematique.cosinus(valeur);
+                            break;
+                        case 'tan':
+                            resultat = mathematique.tangente(valeur);
+                            break;
+                    }
+                }
+                
+                display.value = resultat.toString();
+                document.getElementById('expression').textContent = `${fonction}(${valeur}${modeAngle === 'degrees' ? '°' : ' rad'}) = ${resultat}`;
+                
+            } catch (error) {
+                document.getElementById('display').value = 'Erreur';
+                document.getElementById('status').textContent = `Erreur : ${error.message}`;
+            }
+        }
+
+        function appliquerFonctionTrigoInv(fonction) {
+            try {
+                const display = document.getElementById('display');
+                const valeur = parseFloat(display.value);
+                
+                if (isNaN(valeur)) {
+                    throw new Error("Valeur invalide");
+                }
+                
+                let resultat;
+                
+                switch(fonction) {
+                    case 'asin':
+                        resultat = mathematique.arcsinus(valeur);
+                        break;
+                    case 'acos':
+                        resultat = mathematique.arccosinus(valeur);
+                        break;
+                    case 'atan':
+                        resultat = mathematique.arctangente(valeur);
+                        break;
+                }
+                
+                if (typeof resultat === 'string' && resultat.includes('Erreur')) {
+                    display.value = 'Erreur';
+                    document.getElementById('status').textContent = resultat;
+                } else {
+                    if (modeAngle === 'degrees') {
+                        resultat = mathematique.conversion_radians_vers_degres(resultat);
+                    }
+                    display.value = resultat.toString();
+                    document.getElementById('expression').textContent = `${fonction}(${valeur}) = ${resultat}${modeAngle === 'degrees' ? '°' : ' rad'}`;
+                }
+                
+            } catch (error) {
+                document.getElementById('display').value = 'Erreur';
+                document.getElementById('status').textContent = `Erreur : ${error.message}`;
+            }
+        }
+
+        function calculer() {
+            try {
+                const display = document.getElementById('display');
+                let expression = display.value;
+                
+                if (expression === 'Erreur') return;
+                
+                // Remplacer les symboles
+                expression = expression.replace(/×/g, '*').replace(/÷/g, '/');
+                
+                // Évaluer l'expression
+                const resultat = eval(expression);
+                
+                display.value = resultat.toString();
+                document.getElementById('expression').textContent = `= ${resultat}`;
+                document.getElementById('status').textContent = 'Calcul terminé';
+                
+            } catch (error) {
+                document.getElementById('display').value = 'Erreur';
+                document.getElementById('status').textContent = `Erreur de calcul : ${error.message}`;
+            }
+        }
+
+        function effacerTout() {
+            document.getElementById('display').value = '0';
+            document.getElementById('expression').textContent = '';
+            document.getElementById('status').textContent = 'Effacé';
+        }
+
+        function effacerEntree() {
+            document.getElementById('display').value = '0';
+            document.getElementById('status').textContent = 'Entrée effacée';
+        }
+
+        function supprimer() {
+            const display = document.getElementById('display');
+            if (display.value.length > 1) {
+                display.value = display.value.slice(0, -1);
+            } else {
+                display.value = '0';
+            }
+        }
+
+        function afficherAide() {
+            alert(`🔬 CALCULATRICE SCIENTIFIQUE - AIDE
+
+📊 FONCTIONS DISPONIBLES:
+
+🔹 Trigonométriques: sin, cos, tan, asin, acos, atan
+🔹 Logarithmiques: ln (naturel), log (base 10), eˣ
+🔹 Racines: √ (carrée), ∛ (cubique), xʸ (puissance)
+🔹 Diverses: |x| (absolue), n! (factorielle), mod
+
+🌐 CONSTANTES:
+🔹 π (Pi) = 3.14159...
+🔹 e (Euler) = 2.71828...
+
+⚙️ MODES:
+🔹 Radians/Degrés pour les fonctions trigonométriques
+
+💡 CONSEILS:
+🔹 Utilisez les parenthèses pour les expressions complexes
+🔹 Le mode angle affecte sin, cos, tan et leurs inverses
+🔹 Les fonctions s'appliquent à la valeur affichée`);
+        }
+
+        // Support clavier
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            
+            if (key >= '0' && key <= '9') {
+                ajouterNombre(key);
+            } else if (key === '.') {
+                ajouterOperation('.');
+            } else if (key === '+') {
+                ajouterOperation('+');
+            } else if (key === '-') {
+                ajouterOperation('-');
+            } else if (key === '*') {
+                ajouterOperation('*');
+            } else if (key === '/') {
+                event.preventDefault();
+                ajouterOperation('/');
+            } else if (key === 'Enter' || key === '=') {
+                event.preventDefault();
+                calculer();
+            } else if (key === 'Escape' || key === 'c' || key === 'C') {
+                effacerTout();
+            } else if (key === 'Backspace') {
+                event.preventDefault();
+                supprimer();
+            }
+        });
+
+        // Initialisation
+        document.getElementById('status').textContent = 'Calculatrice scientifique prête';
+    </script>
+</body>
+</html>
