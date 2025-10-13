@@ -7,8 +7,41 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import math
 import mathematique
+import os
+import subprocess
+import sys
 
 class CalculatriceScientifiqueGUI:
+    def creer_controles_mode(self, parent):
+        """Créer les contrôles de mode (radians/degrés, historique, bouton caméra)"""
+        controles_frame = tk.Frame(parent, bg='#1e1e1e')
+        controles_frame.pack(fill='x', pady=5)
+
+        # Mode angle
+        tk.Label(controles_frame, text="Mode angle:", 
+                font=("Arial", 10), bg='#1e1e1e', fg='#ffffff').pack(side='left', padx=5)
+
+        rad_btn = tk.Radiobutton(controles_frame, text="Radians", variable=self.angle_mode,
+                                value="radians", font=("Arial", 10),
+                                bg='#1e1e1e', fg='#ffffff', selectcolor='#444444')
+        rad_btn.pack(side='left', padx=5)
+
+        deg_btn = tk.Radiobutton(controles_frame, text="Degrés", variable=self.angle_mode,
+                                value="degres", font=("Arial", 10),
+                                bg='#1e1e1e', fg='#ffffff', selectcolor='#444444')
+        deg_btn.pack(side='left', padx=5)
+
+        # Bouton historique/mémoire
+        tk.Button(controles_frame, text="🗂️ Historique", 
+                 command=self.afficher_historique,
+                 font=("Arial", 9), bg='#444444', fg='#ffffff',
+                 relief='raised', bd=2).pack(side='right', padx=5)
+
+        # Bouton caméra doigts (déclenche la méthode d'ouverture de la caméra)
+        tk.Button(controles_frame, text="📷 Caméra doigts", 
+                 command=self.ouvrir_camera_doigts,
+                 font=("Arial", 9), bg='#27ae60', fg='#ffffff',
+                 relief='raised', bd=2).pack(side='right', padx=5)
     def __init__(self, root):
         self.root = root
         self.root.title("🔬 Calculatrice Scientifique Avancée")
@@ -24,86 +57,34 @@ class CalculatriceScientifiqueGUI:
         
     def creer_interface(self):
         """Créer tous les éléments de l'interface scientifique"""
-        
         # Titre
         titre = tk.Label(self.root, text="🔬 CALCULATRICE SCIENTIFIQUE", 
                         font=("Arial", 20, "bold"), bg='#1e1e1e', fg='#00ff88')
         titre.pack(pady=10)
-        
+
+        # Affichage principal
+        self.label_affichage = tk.Label(self.root, textvariable=self.affichage,
+                                       font=("Consolas", 24, "bold"),
+                                       bg='#000000', fg='#00ff88',
+                                       height=2, anchor='e', justify='right',
+                                       padx=10)
+        self.label_affichage.pack(fill='x', padx=5, pady=5)
+
+        # Affichage de l'expression
+        self.expression_label = tk.Label(self.root, text="",
+                                        font=("Consolas", 12),
+                                        bg='#1a1a1a', fg='#888888',
+                                        height=1, anchor='e', justify='right',
+                                        padx=10)
+        self.expression_label.pack(fill='x', padx=5, pady=(0,5))
+
         # Frame principal
         main_frame = tk.Frame(self.root, bg='#1e1e1e')
-        from tkinter import messagebox
-        # Message d'attente
-        self.expression_label.config(text="📷 Détection en cours...", fg="#27ae60")
-        self.root.update()
-        try:
-            mp_hands = mp.solutions.hands
-            hands = mp_hands.Hands(static_image_mode=False,
-                                   max_num_hands=1,
-                                   min_detection_confidence=0.7)
-            mp_draw = mp.solutions.drawing_utils
-            cap = cv2.VideoCapture(0)
-            if not cap.isOpened():
-                messagebox.showerror("Erreur caméra", "Impossible d'accéder à la caméra.")
-                self.expression_label.config(text="Erreur caméra", fg="#e74c3c")
-                return
-            detected_fingers = 0
-            while True:
-                success, img = cap.read()
-                if not success:
-                    break
-                img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-                results = hands.process(img_rgb)
-                finger_count = 0
-                if results.multi_hand_landmarks:
-                    for hand_landmarks in results.multi_hand_landmarks:
-                        mp_draw.draw_landmarks(img, hand_landmarks, mp_hands.HAND_CONNECTIONS)
-                        # Détection des doigts ouverts
-                        tips_ids = [4, 8, 12, 16, 20]
-                        lm_list = []
-                        for id, lm in enumerate(hand_landmarks.landmark):
-                            h, w, c = img.shape
-                            lm_list.append((int(lm.x * w), int(lm.y * h)))
-                        if lm_list:
-                            # Pouce
-                            if lm_list[4][0] > lm_list[3][0]:
-                                finger_count += 1
-                            # Autres doigts
-                            for tip in tips_ids[1:]:
-                                if lm_list[tip][1] < lm_list[tip - 2][1]:
-                                    finger_count += 1
-                cv2.putText(img, f"Doigts détectés: {finger_count}", (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,255,0), 2)
-                cv2.imshow("Détection doigts - Q pour valider", img)
-                if cv2.waitKey(1) & 0xFF == ord('q'):
-                    detected_fingers = finger_count
-                    break
-            cap.release()
-            cv2.destroyAllWindows()
-            # Affichage popup et insertion
-            self.affichage.set(str(detected_fingers))
-            self.expression_label.config(text=f"Doigts détectés: {detected_fingers}", fg="#27ae60")
-            messagebox.showinfo("Détection doigts", f"Nombre de doigts détectés : {detected_fingers}")
-        except Exception as e:
-            self.expression_label.config(text="Erreur détection", fg="#e74c3c")
-            messagebox.showerror("Erreur", f"Erreur lors de la détection : {e}")
-        tk.Label(controles_frame, text="Mode angle:", 
-                font=("Arial", 10), bg='#1e1e1e', fg='#ffffff').pack(side='left', padx=5)
-        
-        rad_btn = tk.Radiobutton(controles_frame, text="Radians", variable=self.angle_mode,
-                                value="radians", font=("Arial", 10),
-                                bg='#1e1e1e', fg='#ffffff', selectcolor='#444444')
-        rad_btn.pack(side='left', padx=5)
-        
-        deg_btn = tk.Radiobutton(controles_frame, text="Degrés", variable=self.angle_mode,
-                                value="degres", font=("Arial", 10),
-                                bg='#1e1e1e', fg='#ffffff', selectcolor='#444444')
-        deg_btn.pack(side='left', padx=5)
-        
-        # Bouton historique/mémoire
-        tk.Button(controles_frame, text="🗂️ Historique", 
-                 command=self.afficher_historique,
-                 font=("Arial", 9), bg='#444444', fg='#ffffff',
-                 relief='raised', bd=2).pack(side='right', padx=5)
+        main_frame.pack(expand=True, fill='both', padx=10, pady=5)
+
+        # Ajout des autres contrôles et boutons
+        self.creer_controles_mode(main_frame)
+        self.creer_boutons(main_frame)
         
     def creer_boutons(self, parent):
         """Créer tous les boutons de la calculatrice scientifique"""
@@ -145,11 +126,6 @@ class CalculatriceScientifiqueGUI:
             
             # Ligne 8
             [('1', 'nombre', lambda: self.ajouter_nombre('1')), ('2', 'nombre', lambda: self.ajouter_nombre('2')), ('3', 'nombre', lambda: self.ajouter_nombre('3')), ('xʸ', 'fonction', lambda: self.operation('**'))],
-                # Bouton caméra doigts
-                tk.Button(controles_frame, text="📷 Caméra doigts", 
-                         command=self.ouvrir_camera_doigts,
-                         font=("Arial", 9), bg='#27ae60', fg='#ffffff',
-                         relief='raised', bd=2).pack(side='right', padx=5)
             
             # Ligne 9
             [('0', 'nombre', lambda: self.ajouter_nombre('0')), ('.', 'nombre', lambda: self.ajouter_caractere('.')), ('π', 'constante', lambda: self.ajouter_constante('pi')), ('=', 'special', self.calculer)],
@@ -348,6 +324,20 @@ class CalculatriceScientifiqueGUI:
                           "✅ Fonctions logarithmiques\n" +
                           "✅ Racines et puissances\n" +
                           "✅ Constantes mathématiques")
+
+    def ouvrir_camera_doigts(self):
+        """Lance la version de détection automatique des doigts en tant que processus séparé"""
+        script = os.path.join(os.path.dirname(__file__), 'calculatrice_detection_auto.py')
+        if not os.path.exists(script):
+            messagebox.showerror('Erreur', f'Script de détection non trouvé: {script}')
+            return
+        try:
+            if os.name == 'nt':
+                subprocess.Popen([sys.executable, script], cwd=os.path.dirname(__file__), creationflags=subprocess.CREATE_NEW_CONSOLE)
+            else:
+                subprocess.Popen([sys.executable, script], cwd=os.path.dirname(__file__))
+        except Exception as e:
+            messagebox.showerror('Erreur', f'Impossible de lancer la détection des doigts:\n{e}')
 
 def main():
     """Fonction principale pour lancer l'interface scientifique"""
